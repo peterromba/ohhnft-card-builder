@@ -167,7 +167,7 @@ section.grp{margin-bottom:26px}
   <details>
     <summary>Battle rules (proposed)</summary>
     <p>Health = 50 + (Wisdom + Knowledge) × 2. Attack = Apex + Strength. Defense = Cosmic.<br>
-    The card with the higher Apex strikes first, then they take turns. Each hit does Attack × a roll between 0.8 and 1.2, reduced by the defender's Cosmic (damage × 100 ÷ (100 + Cosmic)).<br>
+    The card with the lower power strikes first (a coin flip if they are equal), then they take turns. Each hit does Attack × a roll between 0.8 and 1.2, reduced by the defender's Cosmic (damage × 100 ÷ (100 + Cosmic)). One swing in ten misses, and one in ten is a critical hit for double damage.<br>
     First card to reach 0 health loses. After 40 rounds the card with more health left wins. The win chance is from 400 simulated fights.</p>
   </details>
 </section>
@@ -349,11 +349,15 @@ function summary(){
 // ---- battle ----
 const fighter=(name,r)=>({name,char:r.char,power:r.power,tot:r.tot,hp:50+(r.tot.Wisdom+r.tot.Knowledge)*2,atk:r.tot.Apex+r.tot.Strength,def:r.tot.Cosmic});
 function sim(a,b,rand,log){
-  const hp=[a.hp,b.hp],f=[a,b];let t=a.tot.Apex===b.tot.Apex?(rand()<.5?0:1):(a.tot.Apex>b.tot.Apex?0:1),round=0;
+  const hp=[a.hp,b.hp],f=[a,b];let t=a.power===b.power?(rand()<.5?0:1):(a.power<b.power?0:1),round=0;
+  if(log)log.push(`${f[t].name} strikes first${a.power===b.power?' (coin flip)':' (lower power)'}.`);
   while(round<40&&hp[0]>0&&hp[1]>0){
     round++;
-    for(let k=0;k<2&&hp[0]>0&&hp[1]>0;k++){const d=1-t,dmg=Math.max(1,Math.round(f[t].atk*(.8+.4*rand())*100/(100+f[d].def)));hp[d]=Math.max(0,hp[d]-dmg);
-      if(log)log.push(`Round ${round}: ${f[t].name} hits for ${dmg}. ${f[d].name} has ${hp[d]} health left.`);t=d}
+    for(let k=0;k<2&&hp[0]>0&&hp[1]>0;k++){const d=1-t,base=f[t].atk*(.8+.4*rand())*100/(100+f[d].def),x=rand();
+      if(x<.1){if(log)log.push(`Round ${round}: ${f[t].name} misses.`)}
+      else{const crit=x<.2,dmg=Math.max(1,Math.round(base*(crit?2:1)));hp[d]=Math.max(0,hp[d]-dmg);
+        if(log)log.push(`Round ${round}: ${f[t].name} ${crit?'lands a critical hit':'hits'} for ${dmg}. ${f[d].name} has ${hp[d]} health left.`)}
+      t=d}
   }
   const w=hp[0]<=0?1:hp[1]<=0?0:(hp[0]/a.hp>=hp[1]/b.hp?0:1);
   if(log&&hp[0]>0&&hp[1]>0)log.push('40 rounds are up. The card with more health left wins.');
