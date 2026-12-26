@@ -82,8 +82,31 @@ section.grp{margin-bottom:26px}
 .odds{color:var(--dim);font-size:14px;margin-top:4px}
 .log{margin:14px 0 0;padding:12px 12px 12px 34px;background:#1a0d22;border-radius:12px;max-height:280px;overflow:auto;font-size:14px}
 .log li{margin:2px 0}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:stretch;margin-top:18px}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center;position:relative}
+.side.win{border:2px solid var(--eye)}
+.side .pic{width:min(100%,220px);aspect-ratio:1;border-radius:12px;object-fit:cover;margin:0 auto 10px;display:block;background:#1a0d22}
+.side .nm{font-weight:600}.side .pw{color:var(--eye);font:700 20px "Chakra Petch",sans-serif}
+.side .st,#roundn{font-size:13px;color:var(--dim);margin-top:6px}
+.side .mv{min-height:26px;color:var(--eye);font-weight:600;margin-top:6px}
+.side.guarding .pic{outline:4px solid var(--cosmic);outline-offset:3px}
+.vs{font:700 22px "Chakra Petch",sans-serif;color:var(--dim);align-self:center}
+.hp i{transition:width .35s}
+.pips{margin-top:8px}.pips i{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid var(--eye);margin:0 3px}.pips i.on{background:var(--eye)}
+.moves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.moves button{padding:10px 12px;text-align:left;min-height:72px}
+.moves b{display:block;font-family:"Chakra Petch",sans-serif}.moves small{color:var(--dim);font-size:12.5px;line-height:1.3;display:block}
+@media(max-width:600px){.moves{grid-template-columns:minmax(0,1fr)}.vs{font-size:15px}}
+.dmg{position:absolute;left:50%;top:28%;transform:translateX(-50%);font:700 34px "Chakra Petch",sans-serif;color:var(--apex);text-shadow:0 2px 0 #1a0d22;animation:rise .95s forwards;pointer-events:none}
+.dmg.crit{color:var(--eye);font-size:46px}.dmg.block{color:var(--cosmic)}
+@keyframes rise{to{transform:translate(-50%,-70px);opacity:0}}
+.lungeR{animation:lr .26s}.lungeL{animation:ll .26s}
+@keyframes lr{50%{transform:translateX(14%) scale(1.04)}}@keyframes ll{50%{transform:translateX(-14%) scale(1.04)}}
+.shake{animation:sh .32s}.shake.big{animation:shb .32s}
+@keyframes sh{25%{transform:translateX(-6px)}50%{transform:translateX(6px);filter:brightness(1.6)}75%{transform:translateX(-4px)}}
+@keyframes shb{20%{transform:translate(-12px,4px) rotate(-2deg)}50%{transform:translate(12px,-4px) rotate(2deg);filter:brightness(2.2)}80%{transform:translateX(-8px)}}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--eye);color:#24132e;padding:10px 18px;border-radius:10px;font-weight:600;display:none;z-index:5}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -155,11 +178,11 @@ section.grp{margin-bottom:26px}
 </main>
 <section id="battle">
   <h2>Battle</h2>
-  <p>Fight your card against another holder's best card. Paste their wallet address. Nothing is sent or staked; it is a practice match.</p>
+  <p>Fight your card against another holder's best card. Paste their wallet address, then pick a move each round. The computer plays their card. Nothing is sent or staked; it is a practice match.</p>
   <form class="bar" id="bf">
     <input id="opp" placeholder="Opponent wallet, cosmos1…" autocomplete="off" spellcheck="false" aria-label="Opponent wallet address">
     <button class="go" id="fight">Battle</button>
-    <button type="button" id="again" disabled>Rematch</button>
+    <button type="button" id="again" disabled>New fight</button>
   </form>
   <div class="status" id="bstatus"></div>
   <div class="prog" id="bprog"><i></i></div>
@@ -167,8 +190,12 @@ section.grp{margin-bottom:26px}
   <details>
     <summary>Battle rules (proposed)</summary>
     <p>Health = 50 + (Wisdom + Knowledge) × 2. Attack = Apex + Strength. Defense = Cosmic.<br>
-    The card with the lower power strikes first (a coin flip if they are equal), then they take turns. Each hit does Attack × a roll between 0.8 and 1.2, reduced by the defender's Cosmic (damage × 100 ÷ (100 + Cosmic)). One swing in ten misses, and one in ten is a critical hit for double damage.<br>
-    First card to reach 0 health loses. After 40 rounds the card with more health left wins. The win chance is from 400 simulated fights.</p>
+    Each round both cards pick a move in secret, then both moves happen at once.<br>
+    <b>Strike:</b> Attack × a roll between 0.8 and 1.2, reduced by the defender's Cosmic (damage × 100 ÷ (100 + Cosmic)). One in ten is a critical hit for double.<br>
+    <b>Guard:</b> a Strike against you does only 40%. A Heavy blow against you does nothing and half of it goes back to the attacker. You deal no damage, but gain 2 energy instead of 1.<br>
+    <b>Heavy blow:</b> costs 2 energy and does 2.2 × a Strike.<br>
+    Strikes and Heavy blows miss one time in ten. Every card gains 1 energy per round (4 at most). The card with lower power starts with 2 energy, the other with 1.<br>
+    First card to reach 0 health loses. After 30 rounds the card with more health left wins.</p>
   </details>
 </section>
 </div>
@@ -215,7 +242,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const blank=()=>({char:null,slots:{},badges:[]});
 const okAddr=a=>/^cosmos1[0-9a-z]{38,58}$/.test(a);
-let items=[],wallet='',eq=blank(),opp=null,bout=0;
+let items=[],wallet='',eq=blank(),opp=null;
 
 const setStatus=(id,t,err)=>{$(id).textContent=t;$(id).className='status'+(err?' err':'')};
 const prog=(id,p)=>{$(id).style.display=p==null?'none':'block';$(id).firstElementChild.style.width=(p||0)*100+'%'};
@@ -346,42 +373,102 @@ function summary(){
   L.push(STATS.map(s=>s+' '+r.tot[s]).join(' | '));return L.join('\n');
 }
 
-// ---- battle ----
+// ---- battle game ----
+const MOVES={strike:['Strike','A normal hit. Can miss, or land a critical hit for double.'],guard:['Guard','Blocks most of a Strike, turns a Heavy blow back on the attacker, and charges extra energy.'],heavy:['Heavy blow','Costs 2 energy. Hits for more than double.']};
 const fighter=(name,r)=>({name,char:r.char,power:r.power,tot:r.tot,hp:50+(r.tot.Wisdom+r.tot.Knowledge)*2,atk:r.tot.Apex+r.tot.Strength,def:r.tot.Cosmic});
-function sim(a,b,rand,log){
-  const hp=[a.hp,b.hp],f=[a,b];let t=a.power===b.power?(rand()<.5?0:1):(a.power<b.power?0:1),round=0;
-  if(log)log.push(`${f[t].name} strikes first${a.power===b.power?' (coin flip)':' (lower power)'}.`);
-  while(round<40&&hp[0]>0&&hp[1]>0){
-    round++;
-    for(let k=0;k<2&&hp[0]>0&&hp[1]>0;k++){const d=1-t,base=f[t].atk*(.8+.4*rand())*100/(100+f[d].def),x=rand();
-      if(x<.1){if(log)log.push(`Round ${round}: ${f[t].name} misses.`)}
-      else{const crit=x<.2,dmg=Math.max(1,Math.round(base*(crit?2:1)));hp[d]=Math.max(0,hp[d]-dmg);
-        if(log)log.push(`Round ${round}: ${f[t].name} ${crit?'lands a critical hit':'hits'} for ${dmg}. ${f[d].name} has ${hp[d]} health left.`)}
-      t=d}
+const newState=F=>({hp:[F[0].hp,F[1].hp],en:F[0].power===F[1].power?[1,1]:F[0].power<F[1].power?[2,1]:[1,2],round:0});
+function resolve(F,st,mv,rand){
+  const ev=[],dm=[0,0];
+  for(const s of [0,1]){const o=1-s,m=mv[s];
+    if(m==='guard'){ev.push({s,t:'guard'});continue}
+    const base=F[s].atk*(.8+.4*rand())*100/(100+F[o].def),x=rand();
+    if(m==='heavy')st.en[s]-=2;
+    if(x<.1){ev.push({s,t:'miss',m});continue}
+    if(m==='heavy'){const d=Math.round(base*2.2);
+      if(mv[o]==='guard'){const r=Math.round(d/2);dm[s]+=r;ev.push({s,t:'reflect',dmg:r})}else{dm[o]+=d;ev.push({s,t:'hit',m,dmg:d})}}
+    else{const crit=x<.2,blocked=mv[o]==='guard',d=Math.max(1,Math.round(base*(crit?2:1)*(blocked?.4:1)));dm[o]+=d;ev.push({s,t:'hit',m,dmg:d,crit,blocked})}
   }
-  const w=hp[0]<=0?1:hp[1]<=0?0:(hp[0]/a.hp>=hp[1]/b.hp?0:1);
-  if(log&&hp[0]>0&&hp[1]>0)log.push('40 rounds are up. The card with more health left wins.');
-  return {w,hp};
+  st.left=[st.hp[0]-dm[0],st.hp[1]-dm[1]];
+  for(const s of [0,1]){st.hp[s]=Math.max(0,st.hp[s]-dm[s]);st.en[s]=Math.min(4,st.en[s]+1+(mv[s]==='guard'?1:0))}
+  st.round++;return ev;
 }
-function showBattle(){
+function winner(F,st){
+  const a=st.hp[0]<=0,b=st.hp[1]<=0;
+  if(a&&b)return st.left[0]!==st.left[1]?(st.left[0]>st.left[1]?0:1):(F[0].power<=F[1].power?0:1);
+  if(a)return 1;if(b)return 0;
+  if(st.round>=30)return st.hp[0]/F[0].hp>=st.hp[1]/F[1].hp?0:1;
+  return -1;
+}
+function aiPick(F,st,s,rand){
+  const o=1-s,avg=F[s].atk*100/(100+F[o].def),can=st.en[s]>=2,threat=st.en[o]>=2,r=rand();
+  if(st.hp[o]<=avg*.8)return 'strike';
+  if(can)return threat?(r<.4?'heavy':r<.75?'guard':'strike'):(r<.55?'heavy':r<.9?'strike':'guard');
+  if(threat)return r<.45?'guard':'strike';
+  return r<.8?'strike':'guard';
+}
+// ui
+let fight=null;
+const wait=ms=>new Promise(r=>setTimeout(r,matchMedia('(prefers-reduced-motion:reduce)').matches?Math.min(ms,60):ms));
+const sideEl=s=>$('side'+s);
+function pop(s,text,cls){const d=document.createElement('div');d.className='dmg '+(cls||'');d.textContent=text;sideEl(s).appendChild(d);setTimeout(()=>d.remove(),1000)}
+async function play(el,cls,ms){const c=cls.split(' ');el.classList.add(...c);await wait(ms);el.classList.remove(...c)}
+function paint(){
+  const {F,st,shown}=fight;
+  for(const s of [0,1]){
+    $('hpb'+s).style.width=shown[s]/F[s].hp*100+'%';$('hpt'+s).textContent=shown[s]+' of '+F[s].hp+' health';
+    $('pip'+s).innerHTML=[0,1,2,3].map(i=>`<i class="${i<st.en[s]?'on':''}"></i>`).join('');
+  }
+  const over=fight.over,busy=fight.busy;
+  document.querySelectorAll('#moves button').forEach(b=>b.disabled=over||busy||(b.dataset.m==='heavy'&&st.en[0]<2));
+  $('roundn').textContent=over?'':'Round '+(st.round+1)+'. Pick your move.';
+}
+function say(t){const li=document.createElement('li');li.textContent=t;$('blog').appendChild(li);$('blog').scrollTop=$('blog').scrollHeight}
+function startFight(){
   if(!opp)return;
-  const me=fighter('Your card',calc(eq,items)),them=fighter('Opponent',calc(opp.eq,opp.items));
-  if(!me.power)return setStatus('bstatus','Equip something on your card first.',true);
-  if(!them.power){$('arena').innerHTML='';return setStatus('bstatus','That wallet has nothing with stats to fight with.',true)}
-  const seed=hash(wallet+'|'+opp.wallet+'|'+bout),log=[],res=sim(me,them,rng(seed),log);
-  let wins=0;for(let i=0;i<400;i++)if(sim(me,them,rng(seed+1+i)).w===0)wins++;
-  const box=(f,i)=>`<div class="fighter${res.w===i?' win':''}"><div class="top">${img(f.char)||''}<div><div class="nm">${esc(f.name)}${f.char?': '+esc(f.char.name):''}</div><div class="pw">${f.power.toLocaleString()} power</div></div></div>
-    <div class="st">Health ${f.hp} · Attack ${f.atk} · Defense ${f.def}</div><div class="hp"><i style="width:${res.hp[i]/f.hp*100}%"></i></div><div class="st">${res.hp[i]} of ${f.hp} health left</div></div>`;
-  $('arena').innerHTML=`<div class="arena">${box(me,0)}${box(them,1)}</div><div class="result">${res.w===0?'You win':'Opponent wins'}</div><div class="odds">Your win chance against this card: ${Math.round(wins/4)}%</div><ol class="log">${log.map(l=>`<li>${esc(l.replace(/^Round \d+: /,''))}</li>`).join('')}</ol>`;
-  setStatus('bstatus','Opponent has '+opp.items.length+' items. Showing their best card.');$('again').disabled=false;
+  const F=[fighter('Your card',calc(eq,items)),fighter('Opponent',calc(opp.eq,opp.items))];
+  if(!F[0].power){$('arena').innerHTML='';return setStatus('bstatus','Equip something on your card first.',true)}
+  if(!F[1].power){$('arena').innerHTML='';return setStatus('bstatus','That wallet has nothing with stats to fight with.',true)}
+  const st=newState(F);fight={F,st,shown:st.hp.slice(),over:false,busy:false};
+  const box=(f,s)=>`<div class="side" id="side${s}">${f.char&&f.char.img?`<img class="pic" alt="" src="${esc(f.char.img)}">`:'<div class="pic"></div>'}
+    <div class="nm">${esc(f.name)}${f.char?': '+esc(f.char.name):''}</div><div class="pw">${f.power.toLocaleString()} power</div>
+    <div class="hp"><i id="hpb${s}"></i></div><div class="st" id="hpt${s}"></div>
+    <div class="st">Attack ${f.atk} · Defense ${f.def}</div><div class="pips" id="pip${s}" title="Energy"></div><div class="mv" id="mv${s}"></div></div>`;
+  $('arena').innerHTML=`<div class="stage">${box(F[0],0)}<div class="vs">VS</div>${box(F[1],1)}</div>
+    <div class="result" id="result"></div><div class="st" id="roundn"></div>
+    <div class="moves" id="moves">${Object.entries(MOVES).map(([k,[n,d]])=>`<button data-m="${k}"><b>${n}</b><small>${d}</small></button>`).join('')}</div>
+    <ol class="log" id="blog"></ol>`;
+  setStatus('bstatus','Opponent has '+opp.items.length+' items. The computer plays their best card.');
+  say(F[0].power===F[1].power?'Both cards start with 1 energy.':(F[0].power<F[1].power?'Your card':'Opponent')+' has lower power and starts with 2 energy.');
+  $('again').disabled=false;paint();
+}
+async function turn(m){
+  if(!fight||fight.over||fight.busy)return;
+  const {F,st,shown}=fight;if(m==='heavy'&&st.en[0]<2)return;
+  fight.busy=true;paint();
+  const mv=[m,aiPick(F,st,1,Math.random)],ev=resolve(F,st,mv,Math.random),n=st.round;
+  for(const s of [0,1]){$('mv'+s).textContent=MOVES[mv[s]][0];sideEl(s).classList.toggle('guarding',mv[s]==='guard')}
+  await wait(350);
+  for(const e of ev){const s=e.s,o=1-s,me=F[s].name,them=F[o].name;
+    if(e.t==='guard'){say(`Round ${n}: ${me} guards.`);continue}
+    await play(sideEl(s),s?'lungeL':'lungeR',260);
+    if(e.t==='miss'){pop(o,'Miss','block');say(`Round ${n}: ${me} tries a ${MOVES[e.m][0].toLowerCase()} and misses.`)}
+    else if(e.t==='reflect'){shown[s]=Math.max(0,shown[s]-e.dmg);pop(s,'-'+e.dmg,'crit');say(`Round ${n}: ${them} guards the heavy blow and turns it back. ${me} takes ${e.dmg}.`);paint();await play(sideEl(s),'shake',320)}
+    else{shown[o]=Math.max(0,shown[o]-e.dmg);pop(o,'-'+e.dmg,e.crit||e.m==='heavy'?'crit':e.blocked?'block':'');
+      say(`Round ${n}: ${me} ${e.m==='heavy'?'lands a heavy blow':e.crit?'lands a critical hit':'strikes'} for ${e.dmg}${e.blocked?' (guarded)':''}.`);paint();await play(sideEl(o),e.crit||e.m==='heavy'?'shake big':'shake',320)}
+    await wait(180);
+  }
+  fight.shown=st.hp.slice();const w=winner(F,st);
+  for(const s of [0,1])sideEl(s).classList.remove('guarding');
+  if(w>=0){fight.over=true;sideEl(w).classList.add('win');$('result').textContent=w===0?'You win':'Opponent wins';say(w===0?'You win the fight.':'The opponent wins the fight.')}
+  fight.busy=false;paint();
 }
 async function battle(addr){
   if(!items.length)return setStatus('bstatus','Load your own wallet first.',true);
-  if(opp&&opp.wallet===addr){bout++;return showBattle()}
-  $('fight').disabled=true;$('again').disabled=true;$('arena').innerHTML='';setStatus('bstatus','Loading opponent…');prog('bprog',0);
+  if(opp&&opp.wallet===addr)return startFight();
+  $('fight').disabled=true;$('again').disabled=true;$('arena').innerHTML='';fight=null;setStatus('bstatus','Loading opponent…');prog('bprog',0);
   try{const r=await fetchWallet(addr,p=>prog('bprog',p));
     if(!r.items.length){opp=null;return setStatus('bstatus','No ohhNFT items found in that wallet.',true)}
-    opp={wallet:addr,items:r.items,eq:best(r.items)};bout=0;ls.set('ohhcb:opp',addr);showBattle();
+    opp={wallet:addr,items:r.items,eq:best(r.items)};ls.set('ohhcb:opp',addr);startFight();
   }catch(e){setStatus('bstatus',e.message||String(e),true)}
   finally{$('fight').disabled=false;prog('bprog',null)}
 }
@@ -390,12 +477,13 @@ $('f').addEventListener('submit',e=>{e.preventDefault();const a=$('addr').value.
   if(!okAddr(a))return setStatus('status','Enter a Cosmos Hub address that starts with cosmos1.',true);load(a)});
 $('bf').addEventListener('submit',e=>{e.preventDefault();const a=$('opp').value.trim();
   if(!okAddr(a))return setStatus('bstatus','Enter a Cosmos Hub address that starts with cosmos1.',true);battle(a)});
-$('again').onclick=()=>{bout++;showBattle()};
+$('again').onclick=startFight;
+document.addEventListener('click',e=>{const b=e.target.closest('#moves button');if(b)turn(b.dataset.m)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)toggle(b.dataset.k)});
 $('auto').onclick=()=>{if(!items.length)return toast('Load a wallet first');eq=best(items);save();render()};
 $('clear').onclick=()=>{eq=blank();save();render()};
 $('maxb').onchange=()=>{eq.badges=eq.badges.slice(0,maxB());save();render()};
-$('comm').onchange=()=>{ls.set('ohhcb:comm',$('comm').checked);prep(items);restore(eq);save();render();if(opp){prep(opp.items);opp.eq=best(opp.items);showBattle()}};
+$('comm').onchange=()=>{ls.set('ohhcb:comm',$('comm').checked);prep(items);restore(eq);save();render();if(opp){prep(opp.items);opp.eq=best(opp.items);startFight()}};
 $('copy').onclick=()=>navigator.clipboard.writeText(summary()).then(()=>toast('Copied'),()=>toast('Copy blocked by the browser'));
 const last=ls.get('ohhcb:last');if(last)$('addr').value=last;
 const lo=ls.get('ohhcb:opp');if(lo)$('opp').value=lo;
@@ -403,7 +491,7 @@ if(ls.get('ohhcb:comm')===false)$('comm').checked=false;
 if(ls.get('ohhcb:intro')===false)$('intro').open=false;
 $('intro').addEventListener('toggle',()=>ls.set('ohhcb:intro',$('intro').open));
 render();
-window.__t={load,battle,summary,state:()=>({items,eq,opp})};
+window.__t={load,battle,turn,summary,state:()=>({items,eq,opp,fight})};
 }
 </script>
 </body>
