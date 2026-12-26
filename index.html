@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ohhNFT card builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#24132e;--panel:#32203f;--line:#4d3760;--ink:#f4ecda;--dim:#b9a9c6;--eye:#ffd23f;--apex:#ff7a59;--cosmic:#7cc6ff;--wisdom:#ffd23f;--knowledge:#9be08a;--strength:#f08bd0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Chakra Petch",Inter,sans-serif;line-height:1.1;margin:0}
+h1{font-size:clamp(28px,5vw,44px)}h2{font-size:22px}h3{font-size:15px;color:var(--dim);font-weight:600}
+a{color:var(--eye)}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{border-color:var(--eye)}button:focus-visible,input:focus-visible,.it:focus-visible{outline:2px solid var(--eye);outline-offset:2px}
+button.go{background:var(--eye);color:#24132e;border-color:var(--eye);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header{padding:28px 0 20px}
+header p{color:var(--dim);margin:8px 0 0;max-width:62ch}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.bar input{flex:1 1 320px;min-height:44px;background:#1a0d22;border:1px solid var(--line);border-radius:10px;padding:0 14px;font-size:16px}
+#status{margin-top:12px;color:var(--dim);min-height:24px}
+#status.err{color:#ffb3a1}
+.prog{height:6px;background:#1a0d22;border-radius:3px;overflow:hidden;margin-top:8px;display:none}.prog i{display:block;height:100%;width:0;background:var(--eye);transition:width .2s}
+main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:24px;padding-bottom:60px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:901px){#cardcol{position:sticky;top:16px}}
+.card{background:var(--panel);border:2px solid var(--eye);border-radius:18px;padding:18px}
+.cardtop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.art{aspect-ratio:1;border-radius:12px;background:#1a0d22;display:grid;place-items:center;overflow:hidden;color:var(--dim);text-align:center;padding:10px;font-size:14px}
+.art img{width:100%;height:100%;object-fit:cover;margin:-10px;max-width:none;width:calc(100% + 20px);height:calc(100% + 20px)}
+.power{font:700 44px/1 "Chakra Petch",sans-serif;color:var(--eye)}
+.stat{margin-top:9px;font-size:14px}.stat b{float:right;font-variant-numeric:tabular-nums}
+.stat .t{height:8px;background:#1a0d22;border-radius:4px;overflow:hidden;margin-top:3px}.stat .t i{display:block;height:100%;border-radius:4px}
+.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px}
+.slot{background:#1a0d22;border:1px dashed var(--line);border-radius:10px;aspect-ratio:1;position:relative;overflow:hidden;display:grid;place-items:center;font-size:12px;color:var(--dim);padding:0;min-height:0}
+.slot.on{border-style:solid;border-color:var(--eye)}
+.slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.slot span{position:absolute;left:0;right:0;bottom:0;background:#1a0d22cc;padding:2px 4px;font-size:11px;color:var(--ink)}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;min-height:30px;align-items:center;font-size:13px;color:var(--dim)}
+.badges .b{background:#1a0d22;border:1px solid var(--eye);border-radius:20px;padding:3px 10px;color:var(--ink);min-height:0}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.acts label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--dim)}
+.acts input{width:64px;min-height:44px;background:#1a0d22;border:1px solid var(--line);border-radius:10px;padding:0 8px;font-size:16px}
+details{margin-top:16px;color:var(--dim);font-size:14px}summary{cursor:pointer;color:var(--ink);min-height:32px}
+section.grp{margin-bottom:26px}
+.grp>h2{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:12px}
+.grp>h2 small{font:400 14px Inter,sans-serif;color:var(--dim)}
+.grp h3{margin:14px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
+.it{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0;text-align:left;overflow:hidden;display:block;width:100%;min-height:0}
+.it.on{border-color:var(--eye);box-shadow:0 0 0 2px var(--eye)}
+.it .im{aspect-ratio:1;background:#1a0d22;display:block;width:100%;object-fit:cover}
+.it .tx{padding:7px 9px 9px;font-size:12.5px;line-height:1.35;display:block}
+.it .nm{display:block;font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .sm{color:var(--dim);display:block}
+.empty{color:var(--dim);font-size:14px;padding:6px 0}
+.chips i{font-style:normal;display:inline-block;margin-right:6px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--eye);color:#24132e;padding:10px 18px;border-radius:10px;font-weight:600;display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>ohhNFT card builder</h1>
+  <p>Paste a Cosmos Hub wallet address to see its Watchers, Owlies, wearables and badges, then equip them to build a card and see the combined stats. Read-only: it never asks for a wallet connection or a signature.</p>
+  <form class="bar" id="f">
+    <input id="addr" placeholder="cosmos1…" autocomplete="off" spellcheck="false" aria-label="Wallet address">
+    <button class="go" id="load">Load wallet</button>
+  </form>
+  <div id="status"></div>
+  <div class="prog" id="prog"><i></i></div>
+</header>
+<main>
+  <div id="cardcol">
+    <div class="card">
+      <div class="cardtop">
+        <div class="art" id="art">Pick a character from your inventory</div>
+        <div>
+          <h3>Card power</h3>
+          <div class="power" id="power">0</div>
+          <div id="stats"></div>
+        </div>
+      </div>
+      <h3 style="margin-top:16px" id="charname">No character</h3>
+      <div class="slots" id="slots"></div>
+      <div class="badges" id="badges"></div>
+      <div class="acts">
+        <button class="go" id="auto">Build best card</button>
+        <button id="clear">Clear</button>
+        <button id="copy">Copy card summary</button>
+        <label>Max badges <input id="maxb" type="number" min="0" max="50" value="5"></label>
+      </div>
+      <details>
+        <summary>How stats are combined (proposed rules)</summary>
+        <p>The original game never shipped its card rules, so this page uses a simple proposal the community can change:</p>
+        <p>1. One character per card (a Watcher, a Fallen, or an Owlie). Its Apex, Cosmic, Wisdom, Knowledge and Strength are the base.<br>
+        2. One wearable per slot (8 slots). Wearable stats are added to the base.<br>
+        3. Badges add their boost percent on top. A badge with boost type “All” boosts every stat; one that names stats boosts only those.<br>
+        4. Card power is the sum of the five final stats.</p>
+        <p>Items marked “hidden” have not been revealed on chain yet, so they carry no stats.</p>
+      </details>
+    </div>
+  </div>
+  <div id="inv"><p class="empty">Your inventory will appear here after you load a wallet.</p></div>
+</main>
+</div>
+<div id="toast"></div>
+<script>
+{
+const API='https://marketplace-api.cosmos.stargaze-apis.com/api/v1/';
+const LCD=['https://cosmos-rest.publicnode.com','https://rest.cosmos.directory/cosmoshub','https://cosmos-api.polkachu.com'];
+const STATS=['Apex','Cosmic','Wisdom','Knowledge','Strength'];
+const SLOTS=['Helmet','Shirt','Gloves','Weapon','Backpack','Belt','Pants','Boots'];
+// kind: char = character, wear = wearable, badge = badge, other = shown only
+const COLS=[
+ ['cosmos1wszargul89xk05n6v5dapkwk8kxsyhxsdsyds0fz6a0j54gh35lsyhql53','The Watchers','char'],
+ ['cosmos1luwwcxg0xygxedy9wwvwnx9z7rct63hswplyeu8fhjw9mgxyvdhs4kymyy','The Fallen','char'],
+ ['cosmos1lk98j5alrs6rgks68xum4f2476fw6utqqm77ty7lf0yl26kj8q9seh4mus','Genesis First Press Owlies','char'],
+ ['cosmos1s7pa98y6gn78kf8mzyn7fcwjeney7ahchgaja4pggza7jqh8qrtsdsp3s8','Genesis First Press Owlies (eggs)','char'],
+ ['cosmos1wse77tcdsxqpfz8ywg768qggfr9k7qv8rv2ade0n6k74gdnw8zust9nhwx','Genesis Owlies Wizardry','char'],
+ ['cosmos1p54w5npvvx5a0arck376lg53gr307s2u66lwsukudmkhpry2kh9qe2lwhq','Genesis Owlies Wizardry (2)','char'],
+ ['cosmos10w2fyq7spegrs4yaxeregfhk2eyhzht2u24zfvujhqw6a8gsy6ds3qv96r','Owlies Voxels Through Time','char'],
+ ['cosmos135sly8ytu5rlf6f395xex9pwty3jn8h85hu0cz5vfmja0ehjt9sqlxmmta','Seeker Set','wear'],
+ ['cosmos18sg9rhzdyrdekmkvzpthz023r5592vyjs7g56vflkusp4tzrfc8qryle6h','Dawnwatch Patroller Set','wear'],
+ ['cosmos1sxmmpnpd9gjk49nqn35nkckmeegcu0ywjmtjv7qftl4l5y4s08vsjehlrj','Skyward Shadow Set','wear'],
+ ['cosmos1wxetjsftjw29vtrv7yd8g47u5qs00gj3fmyyuwz0qvh4gs4u3vwqu42qjl','Community Badges S1','badge'],
+ ['cosmos1lk0h22epk4un66wrvj42tz908yycg7894ukh70x6ys370kkp6nrqr67tmw','Community Badges S2','badge'],
+ ['cosmos1swwmlnrqgxauedv84fqp6c4ewqrl6uj36rc6l7th6emu2nxx7w7qkr46v3','Community Badges S2.5','badge'],
+ ['cosmos157kmtayvy50ckm2xpjvm4l9an99adrmemzf0zdnx6234ke93whfs76y03v','Community Badges S3','badge'],
+ ['cosmos140t87sh0gp7rmxchj338sg50a04ss2j6tzf5rk6586m6apln0jmq8q336d','Owlies Anniversary Y1','badge'],
+ ['cosmos15qjglzul0clul6dg3zy4lpyes3pn58e5cdrghlp440qg3llf95ms3sypgq','Owlies Anniversary Y2','badge'],
+ ['cosmos1ycu7h3r4jru4hvhtlj9cqnzasylugggslnhfnhzm07lxtfa426nq57avh0','ohhNFT Anniversary Y1','badge'],
+ ['cosmos16jkaedxeq6uu20j8fk5avxymgclra5azquqan8rfpyh5w0n2pvvstmp6wx','ohhNFT Anniversary Y2','badge'],
+ ['cosmos1g9c6r9xhda87ls36z2ssvd7tjdx0gvs879n852ctwyrgme4cw2hsadf72e','Monster Badge','badge'],
+ ['cosmos1snjvcn4wyq783ap2c80a2sr0d0het7dfup6ru25wfjwe80ucyjpqnqqwpl','Bad Kids Interchain Badge','badge'],
+ ['cosmos1mxpe4d3tdhlgum3tdpeldljw5run7tpzsll4x53kt7mq8jgvzufs97tm3s','The Dreamer (DAO)','badge'],
+ ['cosmos16c5ccmhdxydhjjkp7wegp68qqvcctgqe4l5mk2z6a8lse95e8u3sl7qpwx','Genesis Monster Boxes','other'],
+ ['cosmos1qvrpamee8ytjfqh5q5s8d055uxahrp0zs4u6qkdc6fy8zhqq3r6qlg9pmp','Genesis Monster Boxes (2)','other'],
+ ['cosmos1shu9726e2p8z8j20zqdzd3r0r5a6r9lnjz5ycjh74afsuus7rerqmx0q9h','Monster Chest','other'],
+ ['cosmos1jswqk3x7qx8upx5y7v7hn3nrfrkqhwkmuka9qh49vlxv3t497xts0hxu9p','The Fallen Potion','other'],
+ ['cosmos1cglenyhemfdtgx9vc529kc0yhl96sgzfr4f587jymqfr6l9yzrrsj6l5q3','A Very Owlies Halloween','other'],
+ ['cosmos1v8lc7vnk6m5uzcpluyle2h7p4cnslde73uj30kwyn9a0vk686gfqyjdvz8','Watchers Holiday Raffle','other'],
+ ['cosmos1aw3yj0mje29sht3qvlnpex3yv0q0lvufa9zkpqaxkccmvydhe5jqz0ve42','Disconnected Memories','other']
+];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let items=[],wallet='',eq={char:null,slots:{},badges:[]};
+
+const setStatus=(t,err)=>{$('status').textContent=t;$('status').className=err?'err':''};
+const prog=p=>{$('prog').style.display=p==null?'none':'block';$('prog').firstElementChild.style.width=(p||0)*100+'%'};
+const toast=t=>{const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',1800)};
+
+async function pool(list,n,fn){let i=0;await Promise.all(Array.from({length:Math.min(n,list.length)},async()=>{while(i<list.length){const k=i++;await fn(list[k],k)}}))}
+async function lcd(contract,msg){
+  const q=encodeURIComponent(btoa(JSON.stringify(msg)));let last;
+  for(const h of LCD){try{const r=await fetch(h+'/cosmwasm/wasm/v1/contract/'+contract+'/smart/'+q);if(!r.ok)throw new Error(h+' '+r.status);return (await r.json()).data}catch(e){last=e}}
+  throw last;
+}
+async function owned(contract,owner){
+  let all=[],after;
+  for(;;){const m={tokens:{owner,limit:100}};if(after)m.tokens.start_after=after;const d=await lcd(contract,m);const t=d.tokens||[];all=all.concat(t);if(t.length<100)break;after=t[t.length-1]}
+  return all;
+}
+function parse(col,id,d){
+  const tr={};(d.traits||[]).forEach(t=>tr[t.name]=t.value);
+  const va=d.media&&d.media.visualAssets&&(d.media.visualAssets.md||d.media.visualAssets.sm||d.media.visualAssets.lg);
+  const img=va?(va.staticUrl||(va.type==='image'?va.url:''))||d.media.fallbackUrl:(d.media&&d.media.fallbackUrl)||'';
+  const it={key:col[0]+'/'+id,col:col[1],kind:col[2],id,name:d.name||col[1]+' #'+id,img:img||'',tr,stats:{},hidden:false};
+  for(const k in tr){const s=STATS.find(x=>x.toLowerCase()===k.toLowerCase());const v=parseFloat(tr[k]);if(s&&isFinite(v))it.stats[s]=v;if(/hidden/i.test(tr[k])&&/^(status|type)$/i.test(k))it.hidden=true}
+  if(it.kind==='wear'){it.slot=SLOTS.find(s=>s.toLowerCase()===String(tr.Wearable||'').toLowerCase())||null;it.level=tr.Level||''}
+  if(it.kind==='badge'){
+    const pk=Object.keys(tr).find(k=>/^boost perc/i.test(k)),tk=Object.keys(tr).find(k=>/^boost type/i.test(k));
+    it.boost=pk?parseFloat(tr[pk])||0:0;
+    const named=STATS.filter(s=>tk&&new RegExp(s,'i').test(tr[tk]));it.boostStats=named.length?named:STATS;
+  }
+  it.sum=STATS.reduce((a,s)=>a+(it.stats[s]||0),0);
+  return it;
+}
+async function detail(col,id){
+  const ck='ohhcb:t:'+col[0]+'/'+id,c=ls.get(ck);if(c)return c;
+  const r=await fetch(API+'tokens/'+col[0]+'/'+encodeURIComponent(id));if(!r.ok)throw new Error('token '+r.status);
+  const it=parse(col,id,await r.json());if(!it.hidden)ls.set(ck,it);return it;
+}
+async function load(owner){
+  wallet=owner;items=[];eq={char:null,slots:{},badges:[]};render();
+  $('load').disabled=true;setStatus('Checking '+COLS.length+' collections on chain…');prog(0);
+  try{
+    const todo=[];let done=0,fail=0;
+    await pool(COLS,4,async col=>{try{(await owned(col[0],owner)).forEach(id=>todo.push([col,id]))}catch(e){fail++}prog(++done/COLS.length*.4)});
+    if(fail===COLS.length)throw new Error('Could not reach the Cosmos Hub. Check your connection and try again.');
+    if(!todo.length){setStatus('No ohhNFT items found in this wallet. Items listed for sale are held by the marketplace and do not show up.');return}
+    setStatus('Found '+todo.length+' items. Reading traits…');done=0;let bad=0;
+    await pool(todo,8,async([col,id])=>{try{items.push(await detail(col,id))}catch(e){bad++}prog(.4+ ++done/todo.length*.6)});
+    if(bad===todo.length)throw new Error(location.protocol==='file:'?'Stargaze blocks requests from a page opened straight from your computer. Put this file on any web host (for example Netlify Drop or GitHub Pages) and open it from there.':'Could not read item details from Stargaze. Try again in a minute.');
+    items.sort((a,b)=>b.sum-a.sum||a.name.localeCompare(b.name,undefined,{numeric:true}));
+    const saved=ls.get('ohhcb:eq:'+owner);if(saved)restore(saved);
+    setStatus(items.length+' items loaded'+(bad?' ('+bad+' could not be read)':'')+(fail?'. '+fail+' collections could not be checked.':'.'));
+    ls.set('ohhcb:last',owner);
+  }catch(e){setStatus(e.message||String(e),true)}
+  finally{$('load').disabled=false;prog(null);render()}
+}
+const by=k=>items.find(i=>i.key===k);
+function restore(s){eq.char=by(s.char)?s.char:null;eq.slots={};for(const k in s.slots||{})if(by(s.slots[k]))eq.slots[k]=s.slots[k];eq.badges=(s.badges||[]).filter(by)}
+const maxB=()=>Math.max(0,parseInt($('maxb').value)||0);
+function toggle(k){
+  const it=by(k);if(!it)return;
+  if(it.kind==='char')eq.char=eq.char===k?null:k;
+  else if(it.kind==='wear'){if(!it.slot)return toast('This wearable is not revealed yet');if(eq.slots[it.slot]===k)delete eq.slots[it.slot];else eq.slots[it.slot]=k}
+  else if(it.kind==='badge'){const i=eq.badges.indexOf(k);if(i>=0)eq.badges.splice(i,1);else if(eq.badges.length>=maxB())return toast('Badge limit reached');else eq.badges.push(k)}
+  else return;
+  save();render();
+}
+function auto(){
+  if(!items.length)return toast('Load a wallet first');
+  eq={char:null,slots:{},badges:[]};
+  const ch=items.filter(i=>i.kind==='char');if(ch.length)eq.char=ch[0].key;
+  for(const s of SLOTS){const w=items.find(i=>i.kind==='wear'&&i.slot===s);if(w)eq.slots[s]=w.key}
+  eq.badges=items.filter(i=>i.kind==='badge'&&i.boost>0).sort((a,b)=>b.boost*b.boostStats.length-a.boost*a.boostStats.length).slice(0,maxB()).map(i=>i.key);
+  save();render();
+}
+const save=()=>{if(wallet)ls.set('ohhcb:eq:'+wallet,eq)};
+function calc(){
+  const base={},gear={},pct={},tot={};STATS.forEach(s=>{base[s]=0;gear[s]=0;pct[s]=0});
+  const c=by(eq.char);if(c)STATS.forEach(s=>base[s]=c.stats[s]||0);
+  Object.values(eq.slots).map(by).forEach(w=>w&&STATS.forEach(s=>gear[s]+=w.stats[s]||0));
+  eq.badges.map(by).forEach(b=>b&&b.boostStats.forEach(s=>pct[s]+=b.boost));
+  let power=0;STATS.forEach(s=>{tot[s]=Math.round((base[s]+gear[s])*(1+pct[s]/100));power+=tot[s]});
+  return {base,gear,pct,tot,power};
+}
+const img=(it,cls)=>it.img?`<img class="${cls||''}" loading="lazy" alt="" src="${esc(it.img)}">`:`<span class="${cls||''}"></span>`;
+function sub(it){
+  if(it.hidden)return 'Hidden (not revealed)';
+  if(it.kind==='badge')return '+'+it.boost+'% '+(it.boostStats.length===5?'all stats':it.boostStats.join(', '));
+  const st=STATS.filter(s=>it.stats[s]!=null).map(s=>s[0]+' '+it.stats[s]).join(' · ');
+  if(st)return st;
+  return Object.entries(it.tr).slice(0,3).map(([k,v])=>v).join(' · ');
+}
+function card(it){const on=eq.char===it.key||Object.values(eq.slots).includes(it.key)||eq.badges.includes(it.key);
+  return `<button class="it${on?' on':''}" data-k="${esc(it.key)}" ${it.kind==='other'?'disabled style="opacity:1;cursor:default"':''} title="${esc(it.col)}">${img(it,'im')}<span class="tx"><span class="nm">${esc(it.name)}</span><span class="sm">${esc(sub(it))}</span></span></button>`}
+function group(title,list,inner){return `<section class="grp"><h2>${title}<small>${list.length}</small></h2>${list.length?inner:'<p class="empty">None in this wallet.</p>'}</section>`}
+function render(){
+  const r=calc(),c=by(eq.char);
+  $('art').innerHTML=c?img(c):'Pick a character from your inventory';
+  $('charname').textContent=c?c.name:'No character';
+  $('power').textContent=r.power.toLocaleString();
+  const mx=Math.max(1,...STATS.map(s=>r.tot[s]));
+  $('stats').innerHTML=STATS.map(s=>`<div class="stat">${s}<b>${r.tot[s]}${r.pct[s]?` <small style="color:var(--dim);font-weight:400">+${+r.pct[s].toFixed(2)}%</small>`:''}</b><div class="t"><i style="width:${r.tot[s]/mx*100}%;background:var(--${s.toLowerCase()})"></i></div></div>`).join('');
+  $('slots').innerHTML=SLOTS.map(s=>{const w=by(eq.slots[s]);return w?`<button class="slot on" data-k="${esc(w.key)}" title="${esc(w.name)} — click to remove">${img(w)}<span>${s}</span></button>`:`<div class="slot">${s}</div>`}).join('');
+  const bs=eq.badges.map(by).filter(Boolean);
+  $('badges').innerHTML=bs.length?bs.map(b=>`<button class="b" data-k="${esc(b.key)}" title="Click to remove">${esc(b.name)} +${b.boost}%</button>`).join(''):'No badges equipped';
+  if(!items.length){if(wallet)$('inv').innerHTML='<p class="empty">Nothing to show yet.</p>';return}
+  const ch=items.filter(i=>i.kind==='char'),we=items.filter(i=>i.kind==='wear'),ba=items.filter(i=>i.kind==='badge'),ot=items.filter(i=>i.kind==='other');
+  const slotted=[...SLOTS,null].map(s=>{const l=we.filter(w=>w.slot===s);return l.length?`<h3>${s||'Not revealed'} (${l.length})</h3><div class="grid">${l.map(card).join('')}</div>`:''}).join('');
+  $('inv').innerHTML=group('Characters',ch,`<div class="grid">${ch.map(card).join('')}</div>`)+group('Wearables',we,slotted)+group('Badges',ba,`<div class="grid">${ba.map(card).join('')}</div>`)+group('Other ohhNFT items',ot,`<div class="grid">${ot.map(card).join('')}</div>`);
+}
+function summary(){
+  const r=calc(),c=by(eq.char),L=['ohhNFT card — power '+r.power,'Character: '+(c?c.name:'none')];
+  SLOTS.forEach(s=>{const w=by(eq.slots[s]);if(w)L.push(s+': '+w.name)});
+  const bs=eq.badges.map(by).filter(Boolean);if(bs.length)L.push('Badges: '+bs.map(b=>b.name+' +'+b.boost+'%').join(', '));
+  L.push(STATS.map(s=>s+' '+r.tot[s]).join(' | '));return L.join('\n');
+}
+$('f').addEventListener('submit',e=>{e.preventDefault();const a=$('addr').value.trim();
+  if(!/^cosmos1[0-9a-z]{38,58}$/.test(a))return setStatus('Enter a Cosmos Hub address that starts with cosmos1.',true);load(a)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)toggle(b.dataset.k)});
+$('auto').onclick=auto;
+$('clear').onclick=()=>{eq={char:null,slots:{},badges:[]};save();render()};
+$('maxb').onchange=()=>{eq.badges=eq.badges.slice(0,maxB());save();render()};
+$('copy').onclick=()=>navigator.clipboard.writeText(summary()).then(()=>toast('Copied'),()=>toast('Copy blocked by the browser'));
+const last=ls.get('ohhcb:last');if(last)$('addr').value=last;
+render();
+}
+</script>
+</body>
+</html>
