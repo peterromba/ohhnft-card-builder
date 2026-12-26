@@ -25,6 +25,11 @@ header p{color:var(--dim);margin:8px 0 0;max-width:62ch}
 .status{margin-top:12px;color:var(--dim);min-height:24px}
 .status.err{color:#ffb3a1}
 .prog{height:6px;background:#1a0d22;border-radius:3px;overflow:hidden;margin-top:8px;display:none}.prog i{display:block;height:100%;width:0;background:var(--eye);transition:width .2s}
+.intro{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 16px;margin-top:18px}
+.intro summary{font-weight:600;min-height:44px;display:flex;align-items:center;gap:8px}
+.intro .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px 24px;padding-bottom:10px}
+.intro p{margin:6px 0 0;font-size:14.5px;max-width:none}
+a{color:var(--eye)}
 main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:24px;padding-bottom:30px;align-items:start}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:901px){#cardcol{position:sticky;top:16px}}
@@ -54,6 +59,8 @@ section.grp{margin-bottom:26px}
 .grp h3{margin:14px 0 8px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
 .it{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0;text-align:left;overflow:hidden;display:block;width:100%;min-height:0}
+.it{position:relative}
+.it .tag{position:absolute;top:6px;left:6px;background:#1a0d22dd;color:var(--eye);font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:10px;z-index:1}
 .it.on{border-color:var(--eye);box-shadow:0 0 0 2px var(--eye)}
 .it.comm{border-style:dashed}
 .it .im{aspect-ratio:1;background:#1a0d22;display:block;width:100%;object-fit:cover}
@@ -90,6 +97,25 @@ section.grp{margin-bottom:26px}
   </form>
   <div class="status" id="status"></div>
   <div class="prog" id="prog"><i></i></div>
+  <details class="intro" id="intro" open>
+    <summary>New here? Start with this</summary>
+    <div class="cols">
+      <div>
+        <h3>What this is</h3>
+        <p>ohhNFT is a family of NFT collections on the Cosmos Hub: the Watchers, the Fallen, Owlies, wearable gear sets and badges. They were made for a trading card game where you dress a character in gear to build one strong card. The original team is no longer active and the game was never released, so holders are building it themselves. This page is the first piece.</p>
+      </div>
+      <div>
+        <h3>How to use it</h3>
+        <p>1. Paste your wallet address (it starts with cosmos1) and press Load wallet.<br>
+        2. Click a character, then gear and badges, or press Build best card.<br>
+        3. Scroll down to Battle and paste a friend's address to fight their best card.</p>
+      </div>
+      <div>
+        <h3>Good to know</h3>
+        <p>It is free and only reads public data. It never asks you to connect a wallet, sign anything or pay, so do not trust any copy of this page that does. No items yet? They trade on the <a href="https://www.stargaze.zone/" target="_blank" rel="noopener">Stargaze marketplace</a>. The stat and battle rules are proposals, and holders can change them.</p>
+      </div>
+    </div>
+  </details>
 </header>
 <main>
   <div id="cardcol">
@@ -296,7 +322,7 @@ function sub(it){
   return st||Object.values(it.tr).slice(0,3).join(' · ');
 }
 function card(it){const on=eq.char===it.key||Object.values(eq.slots).includes(it.key)||eq.badges.includes(it.key);
-  return `<button class="it${on?' on':''}${it.comm?' comm':''}" data-k="${esc(it.key)}" ${it.kind==='other'?'disabled style="opacity:1;cursor:default"':''} title="${esc(it.col)}">${img(it,'im')}<span class="tx"><span class="nm">${esc(it.name)}</span><span class="sm">${esc(sub(it))}</span></span></button>`}
+  return `<button class="it${on?' on':''}${it.comm?' comm':''}" data-k="${esc(it.key)}" ${it.kind==='other'?'disabled style="opacity:1;cursor:default"':''} title="${esc(it.col)}">${it.kind==='wear'?`<span class="tag">${it.slot||'Hidden'}</span>`:''}${img(it,'im')}<span class="tx"><span class="nm">${esc(it.name)}</span><span class="sm">${esc(sub(it))}</span></span></button>`}
 const group=(title,list,inner)=>`<section class="grp"><h2>${title}<small>${list.length}</small></h2>${list.length?inner:'<p class="empty">None in this wallet.</p>'}</section>`;
 function render(){
   const r=calc(eq,items),c=r.char;
@@ -310,7 +336,7 @@ function render(){
   $('badges').innerHTML=bs.length?bs.map(b=>`<button class="b" data-k="${esc(b.key)}" title="Click to remove">${esc(b.name)} +${b.boost}%</button>`).join(''):'No badges equipped';
   if(!items.length){if(wallet)$('inv').innerHTML='<p class="empty">Nothing to show yet.</p>';return}
   const ch=items.filter(i=>i.kind==='char'),we=items.filter(i=>i.kind==='wear'),ba=items.filter(i=>i.kind==='badge'),ot=items.filter(i=>i.kind==='other');
-  const slotted=[...SLOTS,null].map(s=>{const l=we.filter(w=>w.slot===s);return l.length?`<h3>${s||'Hidden (not revealed)'} (${l.length})</h3><div class="grid">${l.map(card).join('')}</div>`:''}).join('');
+  const slotted=`<div class="grid">${[...SLOTS,null].flatMap(s=>we.filter(w=>w.slot===s)).map(card).join('')}</div>`;
   $('inv').innerHTML=group('Characters',ch,`<div class="grid">${ch.map(card).join('')}</div>`)+group('Wearables',we,slotted)+group('Badges',ba,`<div class="grid">${ba.map(card).join('')}</div>`)+group('Other ohhNFT items',ot,`<div class="grid">${ot.map(card).join('')}</div>`);
 }
 function summary(){
@@ -370,6 +396,8 @@ $('copy').onclick=()=>navigator.clipboard.writeText(summary()).then(()=>toast('C
 const last=ls.get('ohhcb:last');if(last)$('addr').value=last;
 const lo=ls.get('ohhcb:opp');if(lo)$('opp').value=lo;
 if(ls.get('ohhcb:comm')===false)$('comm').checked=false;
+if(ls.get('ohhcb:intro')===false)$('intro').open=false;
+$('intro').addEventListener('toggle',()=>ls.set('ohhcb:intro',$('intro').open));
 render();
 window.__t={load,battle,summary,state:()=>({items,eq,opp})};
 }
